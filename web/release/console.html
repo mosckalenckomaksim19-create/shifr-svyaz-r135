@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Шифр-связь · Диспетчерский пульт</title>
+  <link rel="stylesheet" href="console.css">
+  <script src="console.js" defer></script>
+</head>
+<body>
+  <header class="top-header">
+    <div class="brand-section">
+      <button id="open-menu" type="button" class="btn-mobile-menu" aria-controls="appSidebar" aria-expanded="false" aria-label="Открыть меню">☰</button>
+      <a href="../" class="brand-logo"><span class="brand-logo-icon">ШС</span><span>ШИФР-СВЯЗЬ</span></a>
+    </div>
+    <div class="header-center-info"><div class="info-item"><span>Время МСК</span><strong id="liveClock"></strong></div></div>
+    <div id="header-actions" class="header-actions" hidden>
+      <button type="button" id="new-incident" class="btn-header btn-header-danger">Инцидент</button>
+      <button type="button" id="show-export" class="btn-header">Ведомость</button>
+      <span class="user-pill" id="identity"></span>
+      <button type="button" id="logout" class="btn-header">Выйти</button>
+    </div>
+  </header>
+
+  <p id="notice" role="status" hidden></p>
+  <main id="login-view" class="login-view">
+    <form id="login" class="panel-card login-card">
+      <h1 class="panel-title">Вход в диспетчерскую</h1>
+      <label class="form-group">Учётная запись<input name="username" class="form-input" autocomplete="username" required maxlength="128"></label>
+      <label class="form-group">Пароль<input name="password" class="form-input" type="password" autocomplete="current-password" required maxlength="128"></label>
+      <button class="btn-action-primary" type="submit">Войти</button>
+      <a href="../report">Документация проекта</a>
+    </form>
+  </main>
+
+  <div id="workspace" class="app-body" hidden>
+    <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Закрыть меню"></button>
+    <aside id="appSidebar" class="sidebar">
+      <div class="mobile-sidebar-header"><span class="mobile-sidebar-title">Диспетчерский пульт</span><button type="button" id="close-menu" class="btn-close-sidebar" aria-label="Закрыть меню">×</button></div>
+      <nav class="sidebar-tabs" aria-label="Разделы пульта">
+        <button type="button" class="sidebar-tab-btn active" data-tab="chat" aria-pressed="true">Чат</button>
+        <button type="button" class="sidebar-tab-btn" data-tab="shift" aria-pressed="false">Смены</button>
+        <button type="button" class="sidebar-tab-btn" data-tab="qa" aria-pressed="false">Тесты</button>
+      </nav>
+      <div class="sidebar-search-box"><input type="search" class="sidebar-search-input" id="sidebarSearch" aria-label="Поиск каналов" placeholder="Поиск каналов и участников"></div>
+      <div class="sidebar-content">
+        <div class="sidebar-section-title">Каналы связи</div>
+        <div class="nav-list" id="channels">
+          <button type="button" class="nav-item active" data-room="general"># общая-диспетчерская</button>
+          <button type="button" class="nav-item" data-room="incidents"># аварии-инциденты</button>
+          <button type="button" class="nav-item" data-room="biryulyovo"># перегон-бирюлёво</button>
+          <button type="button" class="nav-item" data-room="schedule"># график-движения-мск</button>
+        </div>
+        <div class="sidebar-section-title">Личные диалоги</div>
+        <div class="nav-list" id="people"></div>
+      </div>
+      <div class="sidebar-footer">
+        <a class="doc-link" href="../report">Комплект сдачи Р135</a>
+        <span id="transport" class="transport"></span>
+      </div>
+    </aside>
+
+    <main class="view-container">
+      <section id="viewChat" class="view-panel active">
+        <header class="view-header">
+          <div class="view-header-title"><button type="button" data-menu class="btn-view-channels">Каналы</button><span id="chatTitle"># общая-диспетчерская</span></div>
+          <button type="button" data-jump="shift" class="btn-action-outline">Передача смены</button>
+        </header>
+        <div class="chat-layout">
+          <div id="chatFeed" class="chat-feed" aria-label="Сообщения"></div>
+          <form id="chat-form" class="chat-input-bar">
+            <input id="chatInput" class="chat-input" name="body" placeholder="Сообщение" aria-label="Сообщение" maxlength="1000" required>
+            <button type="submit" class="btn-send">Отправить</button>
+          </form>
+        </div>
+      </section>
+      <section id="viewShift" class="view-panel">
+        <header class="view-header">
+          <div class="view-header-title"><button type="button" data-menu class="btn-view-channels">Меню</button><span>Регламент передачи смен</span></div>
+          <button type="button" id="shift-export" class="btn-action-caramel">Ведомость</button>
+        </header>
+        <div class="shift-layout">
+          <div class="shift-col-left">
+            <form id="task-form" class="panel-card">
+              <h2 class="panel-title">Исходящая смена</h2>
+              <p id="sender" class="sender"></p>
+              <div class="form-columns">
+                <label class="form-group">Номер поезда<input class="form-input" name="train" required maxlength="32"></label>
+                <label class="form-group">Участок<input class="form-input" name="sector" required maxlength="100"></label>
+              </div>
+              <label class="form-group">Дата и время события по Москве<input class="form-input" type="datetime-local" name="event_at" required></label>
+              <label class="form-group">Что произошло<textarea class="form-textarea" name="description" rows="2" required maxlength="1000"></textarea></label>
+              <label class="form-group">Ближайшее действие<textarea class="form-textarea" name="next_action" rows="2" required maxlength="500"></textarea></label>
+              <div class="form-columns">
+                <label class="form-group">Принимающий диспетчер<select class="form-select" name="recipient" required></select></label>
+                <label class="form-group">Приоритет<select class="form-select" name="priority"><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
+              </div>
+              <button type="submit" class="btn-action-primary">Передать задачу</button>
+            </form>
+          </div>
+          <div class="shift-col-right">
+            <section class="panel-card">
+              <h2 class="panel-title">Журнал распоряжений</h2>
+              <div class="form-columns journal-controls">
+                <label class="form-group">Поиск<input class="form-input" type="search" id="task-search" placeholder="Поезд, участок, событие"></label>
+                <label class="form-group">Статус<select class="form-select" id="task-filter"><option value="all">Все задачи</option><option value="pending">Ждёт приёма</option><option value="accepted">Принята в работу</option><option value="done">Выполнена</option></select></label>
+              </div>
+              <div id="tasksListContainer"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section id="viewQA" class="view-panel">
+        <header class="view-header">
+          <div class="view-header-title"><button type="button" data-menu class="btn-view-channels">Меню</button><span>Испытания Р135</span></div>
+          <a class="btn-action-outline" href="../report#tests">Протокол приёмки</a>
+        </header>
+        <div class="qa-layout">
+          <section class="panel-card">
+            <h2 class="panel-title">Подтверждённые результаты локального стенда</h2>
+            <div class="table-responsive"><table class="qa-table"><thead><tr><th>Проверка</th><th>Результат</th></tr></thead><tbody>
+              <tr><td>Общий чат и личные сообщения</td><td>Получено 10 из 10 сообщений между двумя учётными записями</td></tr>
+              <tr><td>Передача смены в браузере</td><td>Карточка поезда 2131 прошла передачу, приём и выполнение. Итог увидели обе смены</td></tr>
+              <tr><td>Доступ и журнал</td><td>Чужая карточка недоступна, повторный приём не создаёт дубликат</td></tr>
+              <tr><td>Повторный запуск локального сервера</td><td>Сообщения, карточки и история сохранились</td></tr>
+            </tbody></table></div>
+            <p class="qa-summary">На отдельной приёмке проверяются Mattermost, HTTPS и работа с двух устройств в закрытой сети.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="incident-dialog" aria-labelledby="incident-title">
+    <form id="incident-form" class="dialog-body">
+      <h2 id="incident-title">Зарегистрировать инцидент</h2>
+      <label class="form-group">Приоритет<select class="form-select" name="severity"><option value="warning">Предупреждение</option><option value="high">Высокий</option><option value="critical">Критический</option></select></label>
+      <label class="form-group">Место<input class="form-input" name="location" required maxlength="160"></label>
+      <label class="form-group">Описание<textarea class="form-textarea" name="body" required maxlength="1000" rows="3"></textarea></label>
+      <p class="dialog-hint">Запись поступит в канал «аварии-инциденты».</p>
+      <p id="incident-error" class="dialog-error" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" data-close="incident-dialog" class="btn-action-outline">Отмена</button><button type="submit" class="btn-action-primary">Отправить в канал</button></div>
+    </form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-body">
+      <h2 id="export-title">Ведомость передачи смены</h2>
+      <pre id="export-text"></pre>
+      <div class="dialog-actions"><button type="button" data-close="export-dialog" class="btn-action-outline">Закрыть</button><button type="button" id="print" class="btn-action-outline">Печать</button><button type="button" id="download" class="btn-action-primary">Скачать TXT</button></div>
+    </div>
+  </dialog>
+</body>
+</html>

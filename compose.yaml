@@ -1,0 +1,85 @@
+name: shifr-svyaz-r135
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: "${R135_POSTGRES_PASSWORD:?Set PostgreSQL password in .env}"
+      MM_DB_PASSWORD: "${R135_MM_DB_PASSWORD:?Set Mattermost DB password in .env}"
+      HANDOFF_DB_PASSWORD: "${R135_HANDOFF_DB_PASSWORD:?Set handoff DB password in .env}"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/10-r135.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+    restart: unless-stopped
+
+  mattermost:
+    image: mattermost/mattermost-team-edition:11.7.15
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: "postgres://mattermost:${R135_MM_DB_PASSWORD}@postgres:5432/mattermost?sslmode=disable&connect_timeout=10"
+      MM_SERVICESETTINGS_SITEURL: "https://${R135_HOST:?Set DNS name in .env}"
+      MM_SERVICESETTINGS_LISTENADDRESS: ":8065"
+      MM_SERVICESETTINGS_ENABLELOCALMODE: "true"
+      MM_EMAILSETTINGS_SENDEMAILNOTIFICATIONS: "false"
+      MM_EMAILSETTINGS_REQUIREEMAILVERIFICATION: "false"
+      MM_LOGSETTINGS_ENABLEFILE: "false"
+      MM_PLUGINSETTINGS_ENABLEMARKETPLACE: "false"
+      MM_PRIVACYSETTINGS_SHOWEMAILADDRESS: "false"
+    volumes:
+      - mm-config:/mattermost/config
+      - mm-data:/mattermost/data
+      - mm-plugins:/mattermost/plugins
+      - mm-client-plugins:/mattermost/client/plugins
+      - mm-index:/mattermost/bleve-indexes
+    networks: [backend]
+    restart: unless-stopped
+
+  handoff:
+    profiles: [handoff]
+    build: .
+    image: shifr-svyaz-handoff:1.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mattermost:
+        condition: service_started
+    environment:
+      R135_DATABASE_URL: "postgresql://handoff:${R135_HANDOFF_DB_PASSWORD}@postgres:5432/handoff?connect_timeout=5"
+      R135_MATTERMOST_URL: http://mattermost:8065
+      R135_MATTERMOST_TEAM_ID: "${R135_MATTERMOST_TEAM_ID:-}"
+      R135_ORIGIN: "https://${R135_HOST}"
+    read_only: true
+    networks: [backend]
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable-alpine
+    depends_on: [mattermost]
+    ports:
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/tls:/etc/nginx/tls:ro
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  postgres:
+  mm-config:
+  mm-data:
+  mm-plugins:
+  mm-client-plugins:
+  mm-index:

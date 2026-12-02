@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!server.py
+!release_server.py
+!web/
+!web/**

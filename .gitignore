@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+data/
+__pycache__/
+deploy/tls/
+deploy/lan-ca/
+*.sqlite3*
+shifr-svyaz-r135-delivery.zip
+shifr-svyaz-r135-delivery.zip.tmp
+r135-images.tar
+r135-images.tar.sha256

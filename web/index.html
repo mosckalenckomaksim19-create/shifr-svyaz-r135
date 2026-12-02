@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Шифр-связь · Передача смены</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><strong>Шифр-связь</strong><small> Учебный стенд Р135</small></div>
+    <div class="actions"><a id="mattermost" href="/" hidden>Открыть Mattermost</a><span id="identity"></span><button id="logout" hidden>Выйти</button></div>
+  </header>
+  <main>
+    <p id="notice" role="status" hidden></p>
+    <form id="login" class="panel login">
+      <h1>Вход в систему</h1>
+      <label>Логин<input name="username" autocomplete="username" maxlength="128" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="primary">Войти</button>
+    </form>
+    <div id="workspace" hidden>
+      <h1>Передача смены</h1>
+      <div class="layout">
+        <form id="task-form" class="panel" autocomplete="off">
+          <h2>Новое событие</h2>
+          <p id="task-sender" class="muted"></p>
+          <div class="pair">
+            <label>Номер поезда<input name="train" maxlength="32" required></label>
+            <label>Участок<input name="sector" maxlength="100" required></label>
+          </div>
+          <label>Дата и время события по Москве<input name="event_at" type="datetime-local" required></label>
+          <label>Что произошло<textarea name="description" rows="3" maxlength="1000" required></textarea></label>
+          <label>Ближайшее действие<textarea name="next_action" rows="2" maxlength="500" required></textarea></label>
+          <div class="pair">
+            <label>Кому передать<select name="recipient" required></select></label>
+            <label>Приоритет<select name="priority"><option value="normal">Обычный</option><option value="high">Высокий</option></select></label>
+          </div>
+          <button class="primary">Передать задачу</button>
+        </form>
+        <section class="panel">
+          <div class="panel-head"><h2>Журнал задач</h2><label>Статус<select id="status-filter">
+            <option value="all">Все задачи</option><option value="pending">Ждёт приёма</option>
+            <option value="accepted">Принята в работу</option><option value="done">Выполнена</option>
+          </select></label></div>
+          <label>Поиск в журнале<input id="task-search" type="search" placeholder="Поезд, участок, событие"></label>
+          <div id="tasks"></div>
+        </section>
+      </div>
+      <section id="chat" class="panel chat" hidden>
+        <div class="panel-head"><h2>Переписка учебного стенда</h2><label>Диалог<select id="dialog"></select></label></div>
+        <ul id="messages" class="messages"></ul>
+        <form id="message-form" class="actions"><label class="grow">Сообщение<input name="body" maxlength="1000" required></label><button class="primary">Отправить</button></form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
